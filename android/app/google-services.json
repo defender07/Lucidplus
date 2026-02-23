@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "205739276489",
+    "project_id": "rohith-91b19",
+    "storage_bucket": "rohith-91b19.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205739276489:android:9dd818ab1e8ca8935c7518",
+        "android_client_info": {
+          "package_name": "com.example.pppp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcBMniMjhREAQqI8xCtgQYn0dRevFn37Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205739276489:android:1b7bda962f1dacf65c7518",
+        "android_client_info": {
+          "package_name": "com.example.smart_task_manager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcBMniMjhREAQqI8xCtgQYn0dRevFn37Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
