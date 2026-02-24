@@ -106,7 +106,7 @@ class TaskRepositoryImpl implements TaskRepository {
 
   @override
   Future<List<TaskModel>> getTasks(
-      {required String userId, int skip = 0, int limit = 100}) async {
+      {required String userId, int skip = 0, int limit = 10}) async {
     try {
       final response = await _dio.get(
         ApiEndpoints.listTasks(uid: userId, skip: skip, limit: limit),
@@ -116,23 +116,40 @@ class TaskRepositoryImpl implements TaskRepository {
           .map((e) => TaskModel.fromJson(e as Map<String, dynamic>))
           .toList();
 
-      final unsyncedTasks =
-          _taskBox.values.where((t) => t.isSynced == false).toList();
-      await _taskBox.clear();
+      // On a full refresh (skip == 0), clear only synced tasks from cache.
+      // On paginated fetches, just merge the new tasks into the cache.
+      if (skip == 0) {
+        final unsyncedTasks =
+            _taskBox.values.where((t) => t.isSynced == false).toList();
+        await _taskBox.clear();
 
-      for (var task in tasks) {
-        await _taskBox.put(task.id.toString(), task);
-      }
-      for (var task in unsyncedTasks) {
-        await _taskBox.put(task.id.toString(), task);
-      }
+        for (var task in tasks) {
+          await _taskBox.put(task.id.toString(), task);
+        }
+        for (var task in unsyncedTasks) {
+          await _taskBox.put(task.id.toString(), task);
+        }
 
-      return [...unsyncedTasks, ...tasks];
+        return [...unsyncedTasks, ...tasks];
+      } else {
+        // Subsequent pages: just merge into cache without clearing
+        for (var task in tasks) {
+          await _taskBox.put(task.id.toString(), task);
+        }
+        return tasks;
+      }
     } on DioException catch (e) {
-      print('⚠️ [API] Fetch failed, returning all cached: $e');
-      return _taskBox.values.toList();
+      print('⚠️ [API] Fetch failed, returning cached page: $e');
+      // Return a slice of cached tasks that corresponds to skip/limit
+      final allCached = _taskBox.values.toList();
+      final end = (skip + limit).clamp(0, allCached.length);
+      if (skip >= allCached.length) return [];
+      return allCached.sublist(skip, end);
     } catch (e) {
-      return _taskBox.values.toList();
+      final allCached = _taskBox.values.toList();
+      final end = (skip + limit).clamp(0, allCached.length);
+      if (skip >= allCached.length) return [];
+      return allCached.sublist(skip, end);
     }
   }
 

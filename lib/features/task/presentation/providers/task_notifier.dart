@@ -37,7 +37,7 @@ class TaskNotifier extends _$TaskNotifier {
   }
 
   Future<TaskState> _fetchTasks({required int skip}) async {
-    final user = ref.watch(authStateProvider).value;
+    final user = ref.read(authStateProvider).value;
     if (user == null) return const TaskState();
 
     final repository = ref.read(taskRepositoryProvider);
@@ -49,10 +49,13 @@ class TaskNotifier extends _$TaskNotifier {
       limit: limit,
     );
 
+    final currentTasks = state.value?.tasks ?? [];
+
     return TaskState(
-      tasks: skip == 0 ? tasks : [...(state.value?.tasks ?? []), ...tasks],
+      tasks: skip == 0 ? tasks : [...currentTasks, ...tasks],
       skip: skip,
       hasMore: tasks.length == limit,
+      isLoadingMore: false,
       filter: state.value?.filter ?? TaskFilter.all,
       sort: state.value?.sort ?? TaskSort.createdAt,
       searchQuery: state.value?.searchQuery ?? '',
@@ -60,15 +63,24 @@ class TaskNotifier extends _$TaskNotifier {
   }
 
   Future<void> loadMore() async {
-    if (state.isLoading || state.value?.hasMore == false) return;
+    final currentState = state.value;
+    if (currentState == null ||
+        currentState.isLoadingMore ||
+        !currentState.hasMore) return;
 
-    state = const AsyncLoading<TaskState>().copyWithPrevious(state);
+    // Capture skip & limit BEFORE any state mutation to avoid race condition
+    final nextSkip = currentState.skip + currentState.limit;
 
-    state = await AsyncValue.guard(() async {
-      final currentSkip = state.value?.skip ?? 0;
-      final limit = state.value?.limit ?? 10;
-      return _fetchTasks(skip: currentSkip + limit);
-    });
+    // Signal loading more without wiping out the existing list
+    state = AsyncData(currentState.copyWith(isLoadingMore: true));
+
+    try {
+      final nextState = await _fetchTasks(skip: nextSkip);
+      state = AsyncData(nextState);
+    } catch (e) {
+      // Restore previous state and stop loading indicator
+      state = AsyncData(currentState.copyWith(isLoadingMore: false));
+    }
   }
 
   Future<void> refresh() async {

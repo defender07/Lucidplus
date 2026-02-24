@@ -158,13 +158,34 @@ class _TaskDashboardState extends ConsumerState<TaskDashboard> {
                       ref.read(taskNotifierProvider.notifier).refresh(),
                   child: ListView.builder(
                     controller: _scrollController,
-                    itemCount: filteredTasks.length + (state.hasMore ? 1 : 0),
+                    itemCount: filteredTasks.length + 1, // +1 for footer
                     itemBuilder: (context, index) {
                       if (index == filteredTasks.length) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
+                        if (state.isLoadingMore) {
+                          // Loading next page
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20.0),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        } else if (!state.hasMore) {
+                          // All tasks loaded
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20.0),
+                            child: Center(
+                              child: Text(
+                                '— All tasks loaded —',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        // hasMore == true but not currently loading — empty spacer
+                        return const SizedBox.shrink();
                       }
                       return TaskTile(task: filteredTasks[index]);
                     },
